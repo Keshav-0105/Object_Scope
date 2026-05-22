@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="ObjectScope — Premium Real-Time Object Detection Dashboard powered by YOLO, SSD, and Faster R-CNN models.">
+    <meta name="keywords" content="object detection, YOLO, real-time, computer vision, dashboard, deep learning">
+    <meta name="author" content="ObjectScope">
+    <meta name="theme-color" content="#0a0e27">
+    <meta property="og:title" content="ObjectScope — Real-Time Object Detection">
+    <meta property="og:description" content="Premium dashboard for real-time object detection with advanced analytics and zone monitoring.">
+    <meta property="og:type" content="website">
+    <title>ObjectScope — Real-Time Object Detection Dashboard</title>
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <!-- Application Styles -->
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+
+    <!-- ═══════════════════════════════════════════════════════ -->
+    <!-- HEADER BAR                                              -->
+    <!-- ═══════════════════════════════════════════════════════ -->
+    <header id="app-header" class="app-header">
+        <div class="header-left">
+            <div class="logo-group">
+                <div class="radar-icon" id="radar-icon">
+                    <svg width="28" height="28" viewBox="0 0 28 28" fill="none">
+                        <circle cx="14" cy="14" r="12" stroke="url(#radar-grad)" stroke-width="1.5" opacity="0.3"/>
+                        <circle cx="14" cy="14" r="8" stroke="url(#radar-grad)" stroke-width="1.5" opacity="0.5"/>
+                        <circle cx="14" cy="14" r="4" stroke="url(#radar-grad)" stroke-width="1.5" opacity="0.7"/>
+                        <circle cx="14" cy="14" r="2" fill="#00d4ff"/>
+                        <line x1="14" y1="14" x2="14" y2="2" stroke="#00d4ff" stroke-width="1.5" class="radar-sweep"/>
+                        <defs>
+                            <linearGradient id="radar-grad" x1="0" y1="0" x2="28" y2="28">
+                                <stop stop-color="#00d4ff"/>
+                                <stop offset="1" stop-color="#7c3aed"/>
+                            </linearGradient>
+                        </defs>
+                    </svg>
+                </div>
+                <h1 class="logo-text">Object<span class="logo-accent">Scope</span></h1>
+            </div>
+        </div>
+
+        <div class="header-center">
+            <div class="status-badge" id="status-badge">
+                <span class="status-dot" id="status-dot"></span>
+                <span class="status-text" id="status-text">Disconnected</span>
+            </div>
+            <div class="model-badge" id="model-badge">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+                <span id="current-model-name">No Model</span>
+            </div>
+        </div>
+
+        <div class="header-right">
+            <div class="fps-counter" id="fps-counter">
+                <span class="fps-value" id="fps-value">0</span>
+                <span class="fps-label">FPS</span>
+            </div>
+            <button class="btn btn-icon" id="btn-reset-stats" title="Reset Statistics">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 4v6h6"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
+            </button>
+        </div>
+    </header>
+
+    <!-- ═══════════════════════════════════════════════════════ -->
+    <!-- TOAST NOTIFICATION CONTAINER                            -->
+    <!-- ═══════════════════════════════════════════════════════ -->
+    <div id="toast-container" class="toast-container"></div>
+
+    <!-- ═══════════════════════════════════════════════════════ -->
+    <!-- MAIN CONTENT                                            -->
+    <!-- ═══════════════════════════════════════════════════════ -->
+    <main id="main-content" class="main-content">
+
+        <!-- ─────────────────────────────────────────────────── -->
+        <!-- LEFT PANEL — Video / Image Display                  -->
+        <!-- ─────────────────────────────────────────────────── -->
+        <section id="video-panel" class="video-panel glass-card">
+
+            <!-- Tabs -->
+            <nav class="tab-bar" id="tab-bar">
+                <button class="tab-btn active" data-tab="upload-image" id="tab-upload-image">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>
+                    <span>Upload Image</span>
+                </button>
+                <button class="tab-btn" data-tab="upload-video" id="tab-upload-video">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>
+                    <span>Upload Video</span>
+                </button>
+                <button class="tab-btn" data-tab="webcam" id="tab-webcam">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+                    <span>Webcam</span>
+                </button>
+                <button class="tab-btn" data-tab="batch" id="tab-batch">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+                    <span>Batch</span>
+                </button>
+                <div class="tab-indicator" id="tab-indicator"></div>
+            </nav>
+
+            <!-- Tab Content Area -->
+            <div class="tab-content-area">
+
+                <!-- Upload Image Tab -->
+                <div class="tab-pane active" id="pane-upload-image">
+                    <div class="drop-zone" id="drop-zone-image">
+                        <div class="drop-zone-content">
+                            <div class="drop-icon">
+                                <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                                    <polyline points="17 8 12 3 7 8"/>
+                                    <line x1="12" y1="3" x2="12" y2="15"/>
+                                </svg>
+                            </div>
+                            <p class="drop-text">Drag &amp; drop an image here</p>
+                            <p class="drop-subtext">or click to browse — PNG, JPG, WEBP</p>
+                            <input type="file" id="file-input-image" accept="image/*" hidden>
+                            <button class="btn btn-secondary btn-sm" id="btn-browse-image">Browse Files</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Upload Video Tab -->
+                <div class="tab-pane" id="pane-upload-video">
+                    <div class="drop-zone" id="drop-zone-video">
+                        <div class="drop-zone-content">
+                            <div class="drop-icon">
+                                <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                                    <polygon points="23 7 16 12 23 17 23 7"/>
+                                    <rect x="1" y="5" width="15" height="14" rx="2"/>
+                                </svg>
+                            </div>
+                            <p class="drop-text">Drag &amp; drop a video file</p>
+                            <p class="drop-subtext">MP4, AVI, MOV supported</p>
+                            <input type="file" id="file-input-video" accept="video/*" hidden>
+                            <button class="btn btn-secondary btn-sm" id="btn-browse-video">Browse Videos</button>
+                        </div>
+                    </div>
+                    <div class="video-playback-controls hidden" id="video-playback-controls">
+                        <video id="uploaded-video" class="media-display" controls></video>
+                        <div class="video-actions">
+                            <button class="btn btn-primary btn-sm" id="btn-process-video">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+                                Process Video
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Webcam Tab -->
+                <div class="tab-pane" id="pane-webcam">
+                    <div class="webcam-container" id="webcam-container">
+                        <div class="webcam-placeholder" id="webcam-placeholder">
+                            <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1">
+                                <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
+                                <circle cx="12" cy="13" r="4"/>
+                            </svg>
+                            <p>Camera feed will appear here</p>
+                        </div>
+                        <video id="webcam-video" class="media-display hidden" autoplay playsinline muted></video>
+                        <canvas id="webcam-send-canvas" class="hidden"></canvas>
+                    </div>
+                    <div class="webcam-actions">
+                        <button class="btn btn-primary" id="btn-start-webcam">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+                            Start Camera
+                        </button>
+                        <button class="btn btn-danger hidden" id="btn-stop-webcam">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="6" width="12" height="12" rx="1"/></svg>
+                            Stop Camera
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Batch Tab -->
+                <div class="tab-pane" id="pane-batch">
+                    <div class="drop-zone" id="drop-zone-batch">
+                        <div class="drop-zone-content">
+                            <div class="drop-icon">
+                                <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                                    <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>
+                                </svg>
+                            </div>
+                            <p class="drop-text">Drop multiple images for batch processing</p>
+                            <p class="drop-subtext">Select multiple PNG, JPG, or WEBP files</p>
+                            <input type="file" id="file-input-batch" accept="image/*" multiple hidden>
+                            <button class="btn btn-secondary btn-sm" id="btn-browse-batch">Select Images</button>
+                        </div>
+                    </div>
+                    <div class="batch-progress-area hidden" id="batch-progress-area">
+                        <div class="batch-info">
+                            <span id="batch-file-count">0 files selected</span>
+                            <span id="batch-progress-text">0%</span>
+                        </div>
+                        <div class="progress-bar-track">
+                            <div class="progress-bar-fill" id="batch-progress-bar"></div>
+                        </div>
+                        <button class="btn btn-primary btn-sm" id="btn-start-batch">Start Batch Processing</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Canvas display area (for detected image / annotated frames) -->
+            <div class="display-viewport hidden" id="display-viewport">
+                <canvas id="display-canvas" class="display-canvas"></canvas>
+                <canvas id="overlay-canvas" class="overlay-canvas"></canvas>
+                <div class="detection-count-badge" id="detection-count-badge">
+                    <span id="detection-count-value">0</span> objects
+                </div>
+            </div>
+
+        </section>
+
+        <!-- ─────────────────────────────────────────────────── -->
+        <!-- RIGHT SIDEBAR — Controls                            -->
+        <!-- ─────────────────────────────────────────────────── -->
+        <aside id="controls-sidebar" class="controls-sidebar">
+
+            <!-- Model Selector -->
+            <div class="control-group glass-card">
+                <h3 class="control-title">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+                    Model
+                </h3>
+                <div class="model-selector-wrapper">
+                    <select id="model-selector" class="select-input">
+                        <option value="yolov8" data-desc="Fast &amp; Balanced">YOLOv8</option>
+                        <option value="ssd_mobilenet" data-desc="Lightweight">SSD MobileNet</option>
+                        <option value="faster_rcnn" data-desc="High Accuracy">Faster R-CNN</option>
+                    </select>
+                    <p class="model-desc" id="model-description">Fast &amp; Balanced</p>
+                </div>
+            </div>
+
+            <!-- Confidence Threshold -->
+            <div class="control-group glass-card">
+                <h3 class="control-title">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20V10"/><path d="M18 20V4"/><path d="M6 20v-4"/></svg>
+                    Confidence
+                </h3>
+                <div class="slider-wrapper">
+                    <input type="range" id="confidence-slider" class="range-slider" min="0.1" max="1.0" step="0.05" value="0.5">
+                    <div class="slider-labels">
+                        <span>0.1</span>
+                        <span class="slider-value" id="confidence-value">0.50</span>
+                        <span>1.0</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Display Options -->
+            <div class="control-group glass-card">
+                <h3 class="control-title">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                    Display
+                </h3>
+                <div class="toggle-list">
+                    <label class="toggle-row" for="toggle-boxes">
+                        <span class="toggle-label">Bounding Boxes</span>
+                        <div class="toggle-switch">
+                            <input type="checkbox" id="toggle-boxes" checked>
+                            <span class="toggle-slider"></span>
+                        </div>
+                    </label>
+                    <label class="toggle-row" for="toggle-labels">
+                        <span class="toggle-label">Labels</span>
+                        <div class="toggle-switch">
+                            <input type="checkbox" id="toggle-labels" checked>
+                            <span class="toggle-slider"></span>
+                        </div>
+                    </label>
+                    <label class="toggle-row" for="toggle-confidence">
+                        <span class="toggle-label">Confidence Scores</span>
+                        <div class="toggle-switch">
+                            <input type="checkbox" id="toggle-confidence" checked>
+                            <span class="toggle-slider"></span>
+                        </div>
+                    </label>
+                    <label class="toggle-row" for="toggle-tracking">
+                        <span class="toggle-label">Object Tracking</span>
+                        <div class="toggle-switch">
+                            <input type="checkbox" id="toggle-tracking">
+                            <span class="toggle-slider"></span>
+                        </div>
+                    </label>
+                    <label class="toggle-row" for="toggle-blur-faces">
+                        <span class="toggle-label">Anonymize Faces</span>
+                        <div class="toggle-switch">
+                            <input type="checkbox" id="toggle-blur-faces">
+                            <span class="toggle-slider"></span>
+                        </div>
+                    </label>
+                </div>
+            </div>
+
+            <!-- Custom Model Upload -->
+            <div class="control-group glass-card">
+                <h3 class="control-title">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                    Custom Model
+                </h3>
+                <input type="file" id="file-input-model" accept=".pt" hidden>
+                <button class="btn btn-secondary btn-full" id="btn-upload-model">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                    Upload .pt File
+                </button>
+            </div>
+
+            <!-- Export -->
+            <div class="control-group glass-card">
+                <h3 class="control-title">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                    Export Data
+                </h3>
+                <div class="btn-row">
+                    <button class="btn btn-secondary btn-sm" id="btn-export-csv">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                        CSV
+                    </button>
+                    <button class="btn btn-secondary btn-sm" id="btn-export-json">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                        JSON
+                    </button>
+                </div>
+            </div>
+
+            <!-- Detection Zones -->
+            <div class="control-group glass-card">
+                <h3 class="control-title">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/><path d="M9 21V9"/></svg>
+                    Detection Zones
+                </h3>
+                <div class="btn-row">
+                    <button class="btn btn-primary btn-sm" id="btn-draw-zone">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 19l7-7 3 3-7 7-3-3z"/><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/></svg>
+                        Draw Zone
+                    </button>
+                    <button class="btn btn-secondary btn-sm" id="btn-clear-zones">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                        Clear
+                    </button>
+                </div>
+                <ul class="zone-list" id="zone-list">
+                    <!-- Dynamically populated -->
+                </ul>
+            </div>
+
+            <!-- Alerts Panel (collapsible) -->
+            <div class="control-group glass-card alerts-panel">
+                <button class="control-title alerts-toggle" id="alerts-toggle">
+                    <span class="alerts-title-left">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+                        Alerts
+                    </span>
+                    <span class="alert-count-badge" id="alert-count-badge">0</span>
+                    <svg class="chevron-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+                </button>
+                <div class="alerts-body collapsed" id="alerts-body">
+                    <ul class="alerts-list" id="alerts-list">
+                        <!-- Dynamically populated -->
+                    </ul>
+                    <p class="alerts-empty" id="alerts-empty">No alerts yet</p>
+                </div>
+            </div>
+
+        </aside>
+    </main>
+
+    <!-- ═══════════════════════════════════════════════════════ -->
+    <!-- BOTTOM PANEL — Analytics Dashboard                      -->
+    <!-- ═══════════════════════════════════════════════════════ -->
+    <section id="analytics-panel" class="analytics-panel">
+        <div class="analytics-header">
+            <h2 class="section-title">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 20V10"/><path d="M12 20V4"/><path d="M6 20v-6"/></svg>
+                Analytics
+            </h2>
+            <button class="btn btn-danger btn-sm" id="btn-clear-results" style="margin-left: auto; display: flex; align-items: center; gap: 6px;">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>
+                Clear Previous Results
+            </button>
+        </div>
+
+        <!-- Glassmorphic Stats Bar -->
+        <div class="analytics-stats-bar">
+            <!-- Card 1: Total Frames -->
+            <div class="stat-card glass-card">
+                <div class="stat-card-icon" style="color: var(--accent-cyan);">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="20" rx="2.18" ry="2.18"/><line x1="7" y1="2" x2="7" y2="22"/><line x1="17" y1="2" x2="17" y2="22"/><line x1="2" y1="12" x2="22" y2="12"/><line x1="2" y1="7" x2="7" y2="7"/><line x1="2" y1="17" x2="7" y2="17"/><line x1="17" y1="17" x2="22" y2="17"/><line x1="17" y1="7" x2="22" y2="7"/></svg>
+                </div>
+                <div class="stat-card-info">
+                    <span class="stat-card-label">Frames Processed</span>
+                    <span class="stat-card-value highlight-cyan" id="stats-total-frames">0</span>
+                </div>
+            </div>
+
+            <!-- Card 2: Total Detections -->
+            <div class="stat-card glass-card">
+                <div class="stat-card-icon" style="color: var(--accent-purple);">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+                </div>
+                <div class="stat-card-info">
+                    <span class="stat-card-label">Objects Logged</span>
+                    <span class="stat-card-value highlight-purple" id="stats-total-detections">0</span>
+                </div>
+            </div>
+
+            <!-- Card 3: Average Object Density -->
+            <div class="stat-card glass-card">
+                <div class="stat-card-icon" style="color: var(--accent-green);">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="22" y1="12" x2="18" y2="12"/><line x1="6" y1="12" x2="2" y2="12"/><line x1="12" y1="6" x2="12" y2="2"/><line x1="12" y1="22" x2="12" y2="18"/></svg>
+                </div>
+                <div class="stat-card-info">
+                    <span class="stat-card-label">Average Density</span>
+                    <span class="stat-card-value highlight-green" id="stats-avg-density">0.00</span>
+                </div>
+            </div>
+
+            <!-- Card 4: Timeline Mode -->
+            <div class="stat-card glass-card">
+                <div class="stat-card-icon" style="color: var(--accent-orange);">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                </div>
+                <div class="stat-card-info">
+                    <span class="stat-card-label">Timeframe Type</span>
+                    <span class="stat-card-value highlight-orange" id="stats-timeline-mode">Real-Time</span>
+                </div>
+            </div>
+        </div>
+        <div class="charts-grid">
+            <!-- Chart 1: Object Count -->
+            <div class="chart-card glass-card" id="chart-card-object-count">
+                <h4 class="chart-title">Object Count</h4>
+                <div class="chart-body" id="chart-object-count"></div>
+            </div>
+            <!-- Chart 2: Class Distribution -->
+            <div class="chart-card glass-card" id="chart-card-class-dist">
+                <h4 class="chart-title">Class Distribution</h4>
+                <div class="chart-body" id="chart-class-distribution"></div>
+            </div>
+            <!-- Chart 3: Detection Timeline -->
+            <div class="chart-card glass-card" id="chart-card-timeline">
+                <h4 class="chart-title">Detection Timeline</h4>
+                <div class="chart-body" id="chart-timeline"></div>
+            </div>
+            <!-- Chart 4: Position Heatmap -->
+            <div class="chart-card glass-card" id="chart-card-heatmap">
+                <h4 class="chart-title">Position Heatmap</h4>
+                <div class="chart-body heatmap-body" id="chart-heatmap-container">
+                    <canvas id="heatmap-canvas" class="heatmap-canvas"></canvas>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ═══════════════════════════════════════════════════════ -->
+    <!-- SCRIPTS (CDN + Local)                                   -->
+    <!-- ═══════════════════════════════════════════════════════ -->
+    <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
+    <script src="https://cdn.plot.ly/plotly-2.27.0.min.js"></script>
+    <script src="https://d3js.org/d3.v7.min.js"></script>
+
+    <script src="/static/js/charts.js"></script>
+    <script src="/static/js/zones.js"></script>
+    <script src="/static/js/controls.js"></script>
+    <script src="/static/js/stream.js"></script>
+    <script src="/static/js/app.js"></script>
+</body>
+</html>
